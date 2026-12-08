@@ -1,0 +1,7 @@
+instaflow_scheduler/
+├── app.py                # Backend Flask, API IG (instagrapi), 2FA, proxy & APScheduler
+├── requirements.txt      # Dépendances Python
+├── sessions/             # Sessions + empreintes appareils brouillées (.json)
+├── uploads/              # Médias (JPG, PNG, MP4) à publier
+└── templates/
+    └── index.html        # Interface InstaFlow (Carbon + dégradé IG)

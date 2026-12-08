@@ -1,0 +1,68 @@
+{
+    "accounts": [
+        {
+            "id": "39537f23-7b17-4aa5-a78c-3653541027ed",
+            "username": "jennaa.betty",
+            "password": "gufddFtt567",
+            "proxy": "http://127.0.0.1:8080",
+            "ip": "174.217.47.113",
+            "has_2fa": true,
+            "totp_secret": "ZXQ4 QOOP 6OK3 QDQX 2VGL PT6Q TP7U FMRY",
+            "twofa_code": "",
+            "status": "Connecté",
+            "posts_sent": 0
+        }
+    ],
+    "posts": [],
+    "logs": [
+        {
+            "id": "991a95c7-def4-47e4-9f93-e759789e3916",
+            "time": "01:32:42",
+            "account": "@system",
+            "type": "SYS",
+            "message": "InstaFlow Engine démarré — prêt pour la connexion IG & planification."
+        },
+        {
+            "id": "1d8dd471-35dd-48fb-bdcc-caaf341c9133",
+            "time": "01:34:13",
+            "account": "@proxy-check",
+            "type": "PROXY",
+            "message": "Proxy vérifié — IP sortante : 174.217.47.113"
+        },
+        {
+            "id": "75640777-875a-4592-8d68-8e74969c36ab",
+            "time": "01:34:51",
+            "account": "@jennaa.betty",
+            "type": "AUTH",
+            "message": "Compte connecté (2FA: Oui)."
+        },
+        {
+            "id": "87e1fc4b-042b-4c16-b957-6e2b7b83b9ae",
+            "time": "01:35:05",
+            "account": "@jennaa.betty",
+            "type": "AUTH",
+            "message": "Statut vérifié : session active."
+        },
+        {
+            "id": "f504ea25-815e-42c9-838c-901fb2fdceb1",
+            "time": "01:39:34",
+            "account": "@proxy-check",
+            "type": "PROXY",
+            "message": "IP Directe vérifié — IP sortante : 102.18.38.204"
+        },
+        {
+            "id": "0f67b68a-48ab-469f-9a95-2dba6d51df48",
+            "time": "01:39:40",
+            "account": "@proxy-check",
+            "type": "PROXY",
+            "message": "IP Directe vérifié — IP sortante : 102.18.38.204"
+        },
+        {
+            "id": "8a8ec211-ecc8-4aab-b036-e704faeddc80",
+            "time": "01:39:45",
+            "account": "@proxy-check",
+            "type": "PROXY",
+            "message": "Proxy vérifié — IP sortante : 174.217.47.113"
+        }
+    ]
+}

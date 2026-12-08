@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InstaFlow — Planificateur & Multi-Comptes Instagram</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        carbon: {
+                            950: '#09090b',
+                            900: '#0f0f13',
+                            850: '#14141a',
+                            800: '#1c1c24',
+                            700: '#272732',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-carbon-950 text-zinc-200 font-sans antialiased selection:bg-pink-500/30 selection:text-pink-200 overflow-x-hidden">
+
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 pointer-events-none"></div>
+    <div id="sidebar-overlay" onclick="toggleMobileSidebar()" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-30 hidden lg:hidden"></div>
+
+    <div class="flex min-h-screen">
+        <!-- SIDEBAR -->
+        <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-64 bg-carbon-900/95 backdrop-blur-xl border-r border-zinc-800/80 transform -translate-x-full lg:translate-x-0 transition-transform duration-300 flex flex-col justify-between">
+            <div>
+                <div class="h-16 flex items-center justify-between px-6 border-b border-zinc-800/80">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-600 flex items-center justify-center shadow-lg shadow-pink-500/25">
+                            <i data-lucide="instagram" class="w-5 h-5 text-white"></i>
+                        </div>
+                        <div>
+                            <span class="font-bold text-lg tracking-tight text-white">Insta<span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-pink-500 to-purple-400">Flow</span></span>
+                            <span class="block text-[10px] font-mono uppercase tracking-widest text-zinc-500 -mt-1">IG Scheduler</span>
+                        </div>
+                    </div>
+                    <button onclick="toggleMobileSidebar()" class="lg:hidden p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <nav class="p-4 space-y-1">
+                    <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 mb-2">Pilotage</p>
+                    <a href="#section-kpis" class="flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium bg-gradient-to-r from-pink-500/15 to-purple-500/10 text-pink-300 border border-pink-500/25">
+                        <span class="flex items-center gap-3"><i data-lucide="layout-dashboard" class="w-4 h-4 text-pink-400"></i>Vue d'ensemble</span>
+                        <span class="w-1.5 h-1.5 rounded-full bg-pink-400"></span>
+                    </a>
+                    <a href="#section-accounts" class="flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/60 transition-all">
+                        <span class="flex items-center gap-3"><i data-lucide="users" class="w-4 h-4"></i>Comptes IG</span>
+                        <span id="sidebar-accounts-badge" class="px-2 py-0.5 text-xs rounded-full bg-zinc-800 text-zinc-300 font-mono">0</span>
+                    </a>
+                    <a href="#section-scheduler" class="flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/60 transition-all">
+                        <span class="flex items-center gap-3"><i data-lucide="calendar-clock" class="w-4 h-4"></i>Planificateur</span>
+                        <span id="sidebar-posts-badge" class="px-2 py-0.5 text-xs rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20 font-mono">0</span>
+                    </a>
+                    <a href="#section-logs" class="flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/60 transition-all">
+                        <span class="flex items-center gap-3"><i data-lucide="terminal" class="w-4 h-4"></i>Logs en direct</span>
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    </a>
+                </nav>
+            </div>
+
+            <div class="p-4 border-t border-zinc-800/80 space-y-3">
+                <div class="p-3 rounded-xl bg-carbon-850 border border-zinc-800/90">
+                    <div class="flex items-center justify-between text-xs mb-1">
+                        <span class="text-zinc-400 font-medium">Empreinte Appareil</span>
+                        <span class="text-emerald-400 font-mono font-semibold">Brouillée</span>
+                    </div>
+                    <p class="text-[11px] text-zinc-500">IDs persistants par session (.json)</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- CONTENU PRINCIPAL -->
+        <div class="flex-1 lg:pl-64 flex flex-col min-w-0">
+            <header class="sticky top-0 z-20 h-16 bg-carbon-950/85 backdrop-blur-xl border-b border-zinc-800/80 px-4 sm:px-8 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <button onclick="toggleMobileSidebar()" class="lg:hidden p-2 rounded-xl bg-carbon-850 border border-zinc-800 text-zinc-300">
+                        <i data-lucide="menu" class="w-5 h-5"></i>
+                    </button>
+                    <h1 class="text-lg sm:text-xl font-bold text-white tracking-tight">InstaFlow <span class="text-xs font-mono font-normal text-zinc-400 ml-2">Multi-Comptes, Proxy & 2FA</span></h1>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <div id="clock" class="text-xs font-mono bg-carbon-900 border border-zinc-800 px-3 py-1.5 rounded-xl text-zinc-300"></div>
+                    <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 text-xs font-medium">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <span>Scheduler Actif</span>
+                    </div>
+                </div>
+            </header>
+
+            <main class="flex-1 p-4 sm:p-8 max-w-[1600px] w-full mx-auto space-y-8">
+                <!-- KPIs -->
+                <section id="section-kpis" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                    <div class="p-5 rounded-2xl bg-carbon-900/90 border border-zinc-800/90">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-medium text-zinc-400 uppercase tracking-wider">Comptes Connectés</span>
+                            <i data-lucide="users" class="w-4 h-4 text-pink-400"></i>
+                        </div>
+                        <h3 id="kpi-accounts" class="text-2xl font-bold text-white font-mono mt-3">0</h3>
+                        <p class="text-xs text-zinc-500 mt-1">Sessions sauvegardées</p>
+                    </div>
+
+                    <div class="p-5 rounded-2xl bg-carbon-900/90 border border-zinc-800/90">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-medium text-zinc-400 uppercase tracking-wider">En Attente</span>
+                            <i data-lucide="clock" class="w-4 h-4 text-amber-400"></i>
+                        </div>
+                        <h3 id="kpi-pending" class="text-2xl font-bold text-white font-mono mt-3">0</h3>
+                        <p class="text-xs text-zinc-500 mt-1">Date exacte ou rebours</p>
+                    </div>
+
+                    <div class="p-5 rounded-2xl bg-carbon-900/90 border border-zinc-800/90">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-medium text-zinc-400 uppercase tracking-wider">Publiés</span>
+                            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+                        </div>
+                        <h3 id="kpi-published" class="text-2xl font-bold text-white font-mono mt-3">0</h3>
+                        <p class="text-xs text-zinc-500 mt-1">Photos & Reels envoyés</p>
+                    </div>
+
+                    <div class="p-5 rounded-2xl bg-carbon-900/90 border border-zinc-800/90">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-medium text-zinc-400 uppercase tracking-wider">Protection 2FA & IP</span>
+                            <i data-lucide="shield-check" class="w-4 h-4 text-purple-400"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold text-white font-mono mt-3">ON</h3>
+                        <p class="text-xs text-zinc-500 mt-1">TOTP auto + fingerprint</p>
+                    </div>
+                </section>
+
+                <!-- GRILLE PRINCIPALE : COMPTES + PLANIFICATEUR + FILE & LOGS -->
+                <div id="section-accounts" class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+                    
+                    <!-- COLONNE 1 : CONNEXION COMPTE + PROXY + 2FA + STATUTS (4 cols) -->
+                    <div class="xl:col-span-4 space-y-6">
+                        <div class="p-5 rounded-2xl bg-carbon-900/90 border border-zinc-800/90 space-y-4">
+                            <h2 class="text-base font-semibold text-white flex items-center gap-2">
+                                <i data-lucide="user-plus" class="w-4 h-4 text-pink-400"></i>
+                                Connecter un Compte Client
+                            </h2>
+
+                            <form id="accountForm" class="space-y-3">
+                                <div>
+                                    <label class="text-xs text-zinc-400">Nom d'utilisateur Instagram</label>
+                                    <input type="text" id="accUser" required placeholder="ex: client_boutique"
+                                        class="w-full mt-1 bg-carbon-950 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-pink-500">
+                                </div>
+
+                                <div>
+                                    <label class="text-xs text-zinc-400">Mot de passe</label>
+                                    <input type="password" id="accPass" required placeholder="••••••••"
+                                        class="w-full mt-1 bg-carbon-950 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-pink-500">
+                                </div>
+
+                                <!-- Proxy + Bouton Test Proxy & IP -->
+                                <div>
+                                    <label class="text-xs text-zinc-400">Proxy (HTTP / SOCKS5)</label>
+                                    <div class="flex gap-2 mt-1">
+                                        <input type="text" id="accProxy" placeholder="http://user:pass@ip:port"
+                                            class="flex-1 bg-carbon-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-pink-500">
+                                        <button type="button" id="btnTestProxy" onclick="testProxy()"
+                                            class="px-3 py-2 rounded-xl bg-carbon-800 hover:bg-carbon-700 border border-zinc-700 text-xs font-medium text-zinc-200 whitespace-nowrap transition">
+                                            Tester IP
+                                        </button>
+                                    </div>
+                                    <p id="proxyResult" class="text-[11px] font-mono mt-1.5 text-zinc-500">Aucune IP testée</p>
+                                </div>
+
+                                <!-- Case 2FA directe -->
+                                <div class="p-3 rounded-xl bg-carbon-950 border border-zinc-800 space-y-2.5">
+                                    <label class="flex items-center gap-2 text-xs font-medium text-zinc-200 cursor-pointer">
+                                        <input type="checkbox" id="enable2fa" onchange="toggle2faFields()"
+                                            class="rounded border-zinc-700 bg-carbon-850 text-pink-600 focus:ring-pink-500">
+                                        <span>Appliquer la 2FA directement à la connexion</span>
+                                    </label>
+
+                                    <div id="twofaFields" class="hidden space-y-2 pt-1">
+                                        <div>
+                                            <label class="text-[11px] text-zinc-400">Clé secrète 2FA (TOTP Base32 - auto)</label>
+                                            <input type="text" id="totpSecret" placeholder="ex: JBSWY3DPEHPK3PXP"
+                                                class="w-full mt-1 bg-carbon-900 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs font-mono text-white focus:outline-none focus:border-pink-500">
+                                        </div>
+                                        <div>
+                                            <label class="text-[11px] text-zinc-400">Ou code 2FA manuel (6 chiffres)</label>
+                                            <input type="text" id="twofaCode" maxlength="8" placeholder="ex: 123456"
+                                                class="w-full mt-1 bg-carbon-900 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs font-mono text-white focus:outline-none focus:border-pink-500">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <button type="submit" id="btnAddAcc"
+                                    class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 via-pink-600 to-purple-600 hover:opacity-95 text-white text-sm font-medium shadow-lg shadow-pink-600/20 transition">
+                                    Connecter le compte
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Liste des comptes + indicateur de statut -->
+                        <div class="p-5 rounded-2xl bg-carbon-900/90 border border-zinc-800/90 space-y-3">
+                            <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Comptes & Indicateurs de Statut</h3>
+                            <div id="accountsList" class="space-y-2.5"></div>
+                        </div>
+                    </div>
+
+                    <!-- COLONNE 2 : PLANIFICATEUR DATE / COMPTE À REBOURS (4 cols) -->
+                    <div id="section-scheduler" class="xl:col-span-4 p-5 rounded-2xl bg-carbon-900/90 border border-zinc-800/90 space-y-4">
+                        <h2 class="text-base font-semibold text-white flex items-center gap-2">
+                            <i data-lucide="calendar-clock" class="w-4 h-4 text-amber-400"></i>
+                            Planifier un Post ou Reel
+                        </h2>
+
+                        <form id="scheduleForm" class="space-y-4">
+                            <div>
+                                <label class="text-xs text-zinc-400">Compte cible</label>
+                                <select id="postAccount" required
+                                    class="w-full mt-1 bg-carbon-950 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-pink-500">
+                                    <option value="">-- Sélectionner un compte --</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="text-xs text-zinc-400">Média (JPG, PNG ou MP4)</label>
+                                <input type="file" id="postMedia" accept="image/jpeg,image/png,video/mp4" required
+                                    class="w-full mt-1 bg-carbon-950 border border-zinc-800 rounded-xl px-3 py-1.5 text-xs text-zinc-300 file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:bg-carbon-800 file:text-white">
+                            </div>
+
+                            <div>
+                                <label class="text-xs text-zinc-400">Légende & Hashtags</label>
+                                <textarea id="postCaption" rows="3" placeholder="Écrivez votre légende..."
+                                    class="w-full mt-1 bg-carbon-950 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-pink-500"></textarea>
+                            </div>
+
+                            <div>
+                                <label class="text-xs text-zinc-400 block mb-1.5">Mode de déclenchement</label>
+                                <div class="grid grid-cols-2 gap-2 bg-carbon-950 p-1 rounded-xl border border-zinc-800">
+                                    <button type="button" id="tabExact" onclick="switchMode('exact')"
+                                        class="py-1.5 text-xs font-medium rounded-lg bg-carbon-800 text-white">
+                                        Date & Heure
+                                    </button>
+                                    <button type="button" id="tabCountdown" onclick="switchMode('countdown')"
+                                        class="py-1.5 text-xs font-medium rounded-lg text-zinc-400 hover:text-white">
+                                        Compte à rebours
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div id="boxExact">
+                                <label class="text-xs text-zinc-400">Date et heure précise</label>
+                                <input type="datetime-local" id="exactTime" step="1"
+                                    class="w-full mt-1 bg-carbon-950 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-pink-500">
+                            </div>
+
+                            <div id="boxCountdown" class="hidden">
+                                <label class="text-xs text-zinc-400 block mb-1">Publier dans :</label>
+                                <div class="grid grid-cols-3 gap-2">
+                                    <div>
+                                        <input type="number" id="cdHours" min="0" value="0"
+                                            class="w-full bg-carbon-950 border border-zinc-800 rounded-xl px-2 py-2 text-sm text-center font-mono text-white">
+                                        <span class="text-[10px] text-zinc-500 block text-center mt-1">Heures</span>
+                                    </div>
+                                    <div>
+                                        <input type="number" id="cdMinutes" min="0" max="59" value="5"
+                                            class="w-full bg-carbon-950 border border-zinc-800 rounded-xl px-2 py-2 text-sm text-center font-mono text-white">
+                                        <span class="text-[10px] text-zinc-500 block text-center mt-1">Minutes</span>
+                                    </div>
+                                    <div>
+                                        <input type="number" id="cdSeconds" min="0" max="59" value="0"
+                                            class="w-full bg-carbon-950 border border-zinc-800 rounded-xl px-2 py-2 text-sm text-center font-mono text-white">
+                                        <span class="text-[10px] text-zinc-500 block text-center mt-1">Secondes</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <button type="submit"
+                                class="w-full py-2.5 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-sm font-medium transition">
+                                Programmer la publication
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- COLONNE 3 : FILE D'ATTENTE LIVE + CONSOLE LOGS (4 cols) -->
+                    <div class="xl:col-span-4 space-y-6">
+                        <div class="p-5 rounded-2xl bg-carbon-900/90 border border-zinc-800/90 space-y-3">
+                            <h2 class="text-base font-semibold text-white flex items-center gap-2">
+                                <i data-lucide="timer" class="w-4 h-4 text-pink-400"></i>
+                                File d'attente & Rebours Live
+                            </h2>
+                            <div id="postsList" class="space-y-2.5 max-h-[340px] overflow-y-auto pr-1"></div>
+                        </div>
+
+                        <div id="section-logs" class="rounded-2xl bg-carbon-900 border border-zinc-800/90 overflow-hidden">
+                            <div class="px-4 py-3 bg-carbon-850 border-b border-zinc-800 flex items-center justify-between">
+                                <span class="text-xs font-semibold text-white flex items-center gap-2">
+                                    <i data-lucide="terminal" class="w-3.5 h-3.5 text-purple-400"></i>
+                                    Console Logs
+                                </span>
+                                <span class="text-[10px] font-mono text-emerald-400">LIVE</span>
+                            </div>
+                            <div id="logsList" class="p-3 space-y-1.5 font-mono text-[11px] max-h-[260px] overflow-y-auto bg-carbon-950/70"></div>
+                        </div>
+                    </div>
+
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        let currentMode = 'exact';
+        let lastDetectedIp = '';
+
+        lucide.createIcons();
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const colors = type === 'error'
+                ? 'border-rose-500/40 text-rose-200 bg-carbon-850'
+                : 'border-pink-500/40 text-zinc-100 bg-carbon-850';
+            const el = document.createElement('div');
+            el.className = `px-4 py-2.5 rounded-xl border text-xs shadow-xl ${colors}`;
+            el.innerText = message;
+            container.appendChild(el);
+            setTimeout(() => el.remove(), 3500);
+        }
+
+        function toggleMobileSidebar() {
+            document.getElementById('sidebar').classList.toggle('-translate-x-full');
+            document.getElementById('sidebar-overlay').classList.toggle('hidden');
+        }
+
+        function toggle2faFields() {
+            const checked = document.getElementById('enable2fa').checked;
+            document.getElementById('twofaFields').classList.toggle('hidden', !checked);
+        }
+
+        function switchMode(mode) {
+            currentMode = mode;
+            document.getElementById('tabExact').className = mode === 'exact'
+                ? "py-1.5 text-xs font-medium rounded-lg bg-carbon-800 text-white"
+                : "py-1.5 text-xs font-medium rounded-lg text-zinc-400 hover:text-white";
+            document.getElementById('tabCountdown').className = mode === 'countdown'
+                ? "py-1.5 text-xs font-medium rounded-lg bg-carbon-800 text-white"
+                : "py-1.5 text-xs font-medium rounded-lg text-zinc-400 hover:text-white";
+            document.getElementById('boxExact').classList.toggle('hidden', mode !== 'exact');
+            document.getElementById('boxCountdown').classList.toggle('hidden', mode !== 'countdown');
+        }
+
+        setInterval(() => {
+            document.getElementById('clock').innerText = new Date().toLocaleTimeString('fr-FR');
+            updateLiveCountdowns();
+        }, 1000);
+
+        async function testProxy() {
+            const proxyVal = document.getElementById('accProxy').value.trim();
+            const btn = document.getElementById('btnTestProxy');
+            const resBox = document.getElementById('proxyResult');
+
+            btn.disabled = true;
+            btn.innerText = "...";
+            resBox.className = "text-[11px] font-mono mt-1.5 text-zinc-400";
+            resBox.innerText = "Test de l'IP sortante...";
+
+            try {
+                const res = await fetch('/api/test-proxy', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ proxy: proxyVal })
+                });
+                const data = await res.json();
+                if (res.ok && data.ok) {
+                    lastDetectedIp = data.ip;
+                    resBox.className = "text-[11px] font-mono mt-1.5 text-emerald-400";
+                    resBox.innerText = `✔ ${data.mode} — IP : ${data.ip}`;
+                } else {
+                    lastDetectedIp = '';
+                    resBox.className = "text-[11px] font-mono mt-1.5 text-rose-400";
+                    resBox.innerText = `✖ ${data.error}`;
+                }
+            } catch (e) {
+                resBox.className = "text-[11px] font-mono mt-1.5 text-rose-400";
+                resBox.innerText = "✖ Erreur réseau";
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "Tester IP";
+            }
+        }
+
+        async function fetchState() {
+            const res = await fetch('/api/state');
+            const data = await res.json();
+
+            document.getElementById('kpi-accounts').innerText = data.accounts.length;
+            document.getElementById('sidebar-accounts-badge').innerText = data.accounts.length;
+
+            const pending = data.posts.filter(p => p.status === 'En attente').length;
+            const published = data.posts.filter(p => p.status.includes('succès')).length;
+            document.getElementById('kpi-pending').innerText = pending;
+            document.getElementById('kpi-published').innerText = published;
+            document.getElementById('sidebar-posts-badge').innerText = pending;
+
+            renderAccounts(data.accounts);
+            renderPosts(data.posts);
+            renderLogs(data.logs || []);
+        }
+
+        function renderAccounts(accounts) {
+            const list = document.getElementById('accountsList');
+            const select = document.getElementById('postAccount');
+            const currentVal = select.value;
+
+            list.innerHTML = '';
+            select.innerHTML = '<option value="">-- Sélectionner un compte --</option>';
+
+            if (accounts.length === 0) {
+                list.innerHTML = '<p class="text-xs text-zinc-500 py-4 text-center">Aucun compte connecté.</p>';
+                return;
+            }
+
+            accounts.forEach(acc => {
+                const statusText = acc.status || 'Connecté';
+                const isOk = statusText === 'Connecté';
+                const badgeStyle = isOk
+                    ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25'
+                    : 'bg-amber-500/10 text-amber-400 border-amber-500/25';
+
+                list.innerHTML += `
+                    <div class="p-3 rounded-xl bg-carbon-950 border border-zinc-800 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-semibold text-pink-400">@${acc.username}</span>
+                            <span class="inline-flex items-center gap-1.5 text-[10px] font-mono px-2 py-0.5 rounded-full border ${badgeStyle}">
+                                <span class="w-1.5 h-1.5 rounded-full ${isOk ? 'bg-emerald-400' : 'bg-amber-400'}"></span>
+                                ${statusText}
+                            </span>
+                        </div>
+                        <div class="text-[11px] font-mono text-zinc-400 truncate">
+                            IP: ${acc.ip || 'N/A'} • 2FA: ${acc.has_2fa ? 'Actif' : 'Non'}
+                        </div>
+                        <div class="flex justify-end gap-3 pt-1.5 border-t border-zinc-800/80 text-[11px]">
+                            <button onclick="checkAccount('${acc.id}')" class="text-sky-400 hover:underline">Vérifier statut</button>
+                            <button onclick="deleteAccount('${acc.id}')" class="text-rose-400 hover:underline">Retirer</button>
+                        </div>
+                    </div>
+                `;
+                select.innerHTML += `<option value="${acc.id}">@${acc.username}</option>`;
+            });
+            select.value = currentVal;
+        }
+
+        function renderPosts(posts) {
+            const list = document.getElementById('postsList');
+            list.innerHTML = '';
+            if (posts.length === 0) {
+                list.innerHTML = '<p class="text-xs text-zinc-500 py-6 text-center">Aucune publication planifiée.</p>';
+                return;
+            }
+
+            [...posts].reverse().forEach(post => {
+                const isPending = post.status === 'En attente';
+                const dateStr = new Date(post.scheduled_time).toLocaleString('fr-FR');
+                list.innerHTML += `
+                    <div class="p-3 rounded-xl bg-carbon-950 border border-zinc-800 space-y-1.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold text-pink-400">@${post.username}</span>
+                            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-carbon-800 text-zinc-300">${post.status}</span>
+                        </div>
+                        <div class="text-xs text-zinc-300 truncate">${post.filename}</div>
+                        <div class="text-[11px] text-zinc-500 font-mono">${dateStr}</div>
+                        ${isPending ? `
+                            <div class="flex items-center justify-between pt-1.5 border-t border-zinc-800/80">
+                                <span class="text-xs font-mono text-amber-400 countdown-timer" data-target="${post.scheduled_time}">Calcul...</span>
+                                <button onclick="deletePost('${post.id}')" class="text-[11px] text-rose-400 hover:underline">Annuler</button>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            });
+            updateLiveCountdowns();
+        }
+
+        function renderLogs(logs) {
+            const box = document.getElementById('logsList');
+            box.innerHTML = [...logs].reverse().map(l => `
+                <div class="flex gap-2 text-zinc-300">
+                    <span class="text-zinc-500">[${l.time}]</span>
+                    <span class="text-pink-400">${l.account}</span>
+                    <span class="text-amber-400">${l.type}</span>
+                    <span class="break-all">${l.message}</span>
+                </div>
+            `).join('');
+        }
+
+        function updateLiveCountdowns() {
+            const now = Date.now();
+            document.querySelectorAll('.countdown-timer').forEach(el => {
+                const diff = new Date(el.getAttribute('data-target')).getTime() - now;
+                if (diff <= 0) {
+                    el.innerText = "Envoi imminent...";
+                    return;
+                }
+                const h = Math.floor(diff / 3600000);
+                const m = Math.floor((diff % 3600000) / 60000);
+                const s = Math.floor((diff % 60000) / 1000);
+                el.innerText = `⏳ ${String(h).padStart(2, '0')}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`;
+            });
+        }
+
+        document.getElementById('accountForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('btnAddAcc');
+            btn.disabled = true;
+            btn.innerText = "Connexion en cours...";
+
+            const payload = {
+                username: document.getElementById('accUser').value,
+                password: document.getElementById('accPass').value,
+                proxy: document.getElementById('accProxy').value,
+                detected_ip: lastDetectedIp,
+                enable_2fa: document.getElementById('enable2fa').checked,
+                totp_secret: document.getElementById('totpSecret').value,
+                twofa_code: document.getElementById('twofaCode').value
+            };
+
+            const res = await fetch('/api/accounts', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+
+            btn.disabled = false;
+            btn.innerText = "Connecter le compte";
+
+            if (res.ok) {
+                showToast(data.message);
+                document.getElementById('accountForm').reset();
+                document.getElementById('twofaFields').classList.add('hidden');
+                lastDetectedIp = '';
+                fetchState();
+            } else {
+                showToast(data.error, 'error');
+            }
+        });
+
+        document.getElementById('scheduleForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const fd = new FormData();
+            fd.append('account_id', document.getElementById('postAccount').value);
+            fd.append('media', document.getElementById('postMedia').files[0]);
+            fd.append('caption', document.getElementById('postCaption').value);
+            fd.append('mode', currentMode);
+
+            if (currentMode === 'exact') {
+                fd.append('exact_time', document.getElementById('exactTime').value);
+            } else {
+                fd.append('hours', document.getElementById('cdHours').value);
+                fd.append('minutes', document.getElementById('cdMinutes').value);
+                fd.append('seconds', document.getElementById('cdSeconds').value);
+            }
+
+            const res = await fetch('/api/schedule', { method: 'POST', body: fd });
+            const data = await res.json();
+            if (res.ok) {
+                showToast(data.message);
+                document.getElementById('scheduleForm').reset();
+                fetchState();
+            } else {
+                showToast(data.error, 'error');
+            }
+        });
+
+        async function checkAccount(id) {
+            await fetch(`/api/accounts/${id}/check`, { method: 'POST' });
+            fetchState();
+        }
+
+        async function deleteAccount(id) {
+            await fetch(`/api/accounts/${id}`, { method: 'DELETE' });
+            fetchState();
+        }
+
+        async function deletePost(id) {
+            await fetch(`/api/posts/${id}`, { method: 'DELETE' });
+            fetchState();
+        }
+
+        fetchState();
+        setInterval(fetchState, 4000);
+    </script>
+</body>
+</html>
